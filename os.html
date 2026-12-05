@@ -1,0 +1,1551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BananaOS</title>
+    <link rel="icon" type="image/png" href="https://raw.githubusercontent.com/murt391/banana/main/ico.png">
+    
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg-color, rgb(25, 25, 25));
+            color: var(--text-color, #ffffff);
+            overflow: hidden;
+            font-family: "Comic Sans MS", "Comic Sans", cursive, sans-serif !important;
+            user-select: none;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        #dotCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* --- OOBE (SETUP WIZARD) STYLES --- */
+        #oobeContainer {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .os-brand-badge {
+            position: fixed;
+            top: 28px;
+            left: 32px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--accent-color, #ffed85);
+            z-index: 15;
+        }
+
+        .os-brand-badge img {
+            width: 34px;
+            height: 34px;
+        }
+
+        .setup-window {
+            width: 100%;
+            max-width: 520px;
+            background: rgba(35, 35, 35, 0.85);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 28px;
+            padding: 40px 42px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+            text-align: center;
+            animation: popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes popIn {
+            from {
+                opacity: 0;
+                transform: scale(0.94) translateY(12px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        .step-icon {
+            width: 68px;
+            height: 68px;
+            margin: 0 auto 18px;
+            background: rgba(255, 237, 133, 0.12);
+            border: 2px solid var(--accent-color, #ffed85);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--accent-color, #ffed85);
+        }
+
+        .step-icon svg {
+            width: 32px;
+            height: 32px;
+        }
+
+        .setup-title {
+            font-size: 1.95rem;
+            font-weight: bold;
+            color: var(--accent-color, #ffed85);
+            margin: 0 0 8px 0;
+        }
+
+        .setup-desc {
+            font-size: 1.05rem;
+            color: rgba(255, 255, 255, 0.65);
+            margin: 0 0 28px 0;
+        }
+
+        .os-input {
+            width: 100%;
+            padding: 15px 20px;
+            font-size: 1.2rem;
+            font-family: inherit;
+            color: #ffffff;
+            background: rgba(18, 18, 18, 0.85);
+            border: 2px solid rgba(255, 255, 255, 0.16);
+            border-radius: 16px;
+            outline: none;
+            text-align: center;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .os-input:focus {
+            border-color: var(--accent-color, #ffed85);
+            box-shadow: 0 0 0 4px rgba(255, 237, 133, 0.15);
+        }
+
+        .error-msg {
+            color: #ff6b6b;
+            font-size: 0.95rem;
+            margin-top: 10px;
+            min-height: 22px;
+        }
+
+        .btn-group {
+            margin-top: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .primary-btn {
+            width: 100%;
+            padding: 14px 28px;
+            font-size: 1.25rem;
+            font-weight: bold;
+            font-family: inherit;
+            color: #191919;
+            background: var(--accent-color, #ffed85);
+            border: none;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: transform 0.2s ease, filter 0.2s ease;
+        }
+
+        .primary-btn:hover {
+            transform: scale(1.03);
+            filter: brightness(1.06);
+        }
+
+        .primary-btn:active {
+            transform: scale(0.98);
+        }
+
+        .secondary-link-btn {
+            background: transparent;
+            border: none;
+            color: rgba(255, 255, 255, 0.6);
+            font-family: inherit;
+            font-size: 1rem;
+            cursor: pointer;
+            padding: 8px 14px;
+            border-radius: 10px;
+            transition: color 0.2s ease, background-color 0.2s ease;
+        }
+
+        .secondary-link-btn:hover {
+            color: var(--accent-color, #ffed85);
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* --- LOCK / SIGN IN SCREEN STYLES --- */
+        #lockScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 60px 20px 55px;
+            background-color: var(--bg-color, #191919);
+            background-image: linear-gradient(rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.55)), url('https://raw.githubusercontent.com/murt391/banana/main/wallpaper.png');
+            background-size: cover;
+            background-position: center;
+            transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+        }
+
+        #lockScreen.unlocked {
+            transform: translateY(-100%);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .lock-clock-area {
+            text-align: center;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .lock-time {
+            font-size: 5.2rem;
+            font-weight: bold;
+            line-height: 1;
+            color: #ffffff;
+        }
+
+        .lock-date {
+            font-size: 1.4rem;
+            color: rgba(255, 255, 255, 0.85);
+            margin-top: 6px;
+        }
+
+        .lock-profile-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            max-width: 360px;
+            background: rgba(25, 25, 25, 0.65);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 30px;
+            padding: 36px 28px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+        }
+
+        .lock-username {
+            font-size: 2.1rem;
+            font-weight: bold;
+            color: var(--accent-color, #ffed85);
+            margin-bottom: 22px;
+            text-align: center;
+            word-break: break-word;
+        }
+
+        .password-login-box {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .password-input-row {
+            width: 100%;
+            display: flex;
+            gap: 8px;
+        }
+
+        .password-input-row .os-input {
+            padding: 12px 16px;
+            font-size: 1.1rem;
+            text-align: left;
+        }
+
+        .unlock-arrow-btn {
+            padding: 0 18px;
+            background: var(--accent-color, #ffed85);
+            color: #191919;
+            border: none;
+            border-radius: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s ease;
+        }
+
+        .unlock-arrow-btn:hover {
+            transform: scale(1.06);
+        }
+
+        .swipe-prompt {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 1.25rem;
+            font-weight: bold;
+            cursor: pointer;
+            padding: 10px 20px;
+            border-radius: 16px;
+            animation: floatUpDown 2s ease-in-out infinite;
+        }
+
+        @keyframes floatUpDown {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-7px); }
+        }
+
+        /* --- DESKTOP ENVIRONMENT --- */
+        #desktopEnvironment {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 5;
+            background-color: var(--bg-color, #191919);
+            background-image: url('https://raw.githubusercontent.com/murt391/banana/main/wallpaper.png');
+            background-size: cover;
+            background-position: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        /* Desktop Icons Area */
+        .desktop-icons-area {
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 16px;
+            flex: 1;
+            position: relative;
+        }
+
+        .desktop-icon {
+            width: 90px;
+            padding: 12px 8px;
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            text-align: center;
+            border: 1px solid transparent;
+            transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+        }
+
+        .desktop-icon.selected {
+            background: rgba(255, 237, 133, 0.22);
+            border-color: var(--accent-color, #ffed85);
+        }
+
+        .desktop-icon:hover {
+            background: rgba(255, 255, 255, 0.14);
+            border-color: rgba(255, 255, 255, 0.25);
+            transform: scale(1.04);
+        }
+
+        .desktop-icon-box {
+            width: 54px;
+            height: 54px;
+            border-radius: 16px;
+            background: rgba(25, 25, 25, 0.78);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 2px solid var(--accent-color, #ffed85);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--accent-color, #ffed85);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+        }
+
+        .desktop-icon-box svg {
+            width: 30px;
+            height: 30px;
+        }
+
+        .desktop-icon-label {
+            font-size: 0.95rem;
+            font-weight: bold;
+            color: #ffffff;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+        }
+
+        /* --- SELECTION BOX (WINDOWS DRAG-SELECT) --- */
+        #selectionBox {
+            position: absolute;
+            border: 1px solid rgba(255, 237, 133, 0.8);
+            background: rgba(255, 237, 133, 0.2);
+            pointer-events: none;
+            z-index: 12;
+            display: none;
+        }
+
+        /* --- APP WINDOW (GAMES) & ANIMATIONS --- */
+        .os-window {
+            position: fixed;
+            top: 8%;
+            left: 10%;
+            width: 80%;
+            height: 78%;
+            background: rgba(25, 25, 25, 0.92);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 20px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            z-index: 15;
+            transform-origin: bottom left;
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
+            animation: windowOpen 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes windowOpen {
+            from {
+                opacity: 0;
+                transform: scale(0.85) translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        .os-window.minimizing {
+            animation: windowMinimize 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+            pointer-events: none;
+        }
+
+        @keyframes windowMinimize {
+            0% {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+            100% {
+                opacity: 0;
+                transform: scale(0.15) translate(-40vw, 45vh);
+            }
+        }
+
+        .os-window.fullscreen {
+            top: 0 !important;
+            left: 0 !important;
+            width: 100% !important;
+            height: calc(100% - 58px) !important;
+            border-radius: 0 !important;
+            border: none !important;
+        }
+
+        .window-titlebar {
+            height: 44px;
+            background: rgba(35, 35, 35, 0.95);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 14px;
+            cursor: grab;
+        }
+
+        .window-titlebar:active {
+            cursor: grabbing;
+        }
+
+        .window-title-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: bold;
+            font-size: 1.05rem;
+            color: var(--accent-color, #ffed85);
+            pointer-events: none;
+        }
+
+        .window-title-left svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .window-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .win-ctrl-btn {
+            width: 30px;
+            height: 30px;
+            border-radius: 10px;
+            border: none;
+            background: rgba(255, 255, 255, 0.08);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+        }
+
+        .win-ctrl-btn:hover {
+            background: rgba(255, 237, 133, 0.22);
+            color: var(--accent-color, #ffed85);
+            transform: scale(1.06);
+        }
+
+        .win-ctrl-btn.close-btn:hover {
+            background: rgba(255, 85, 85, 0.85);
+            color: #ffffff;
+        }
+
+        .win-ctrl-btn svg {
+            width: 15px;
+            height: 15px;
+        }
+
+        .window-body {
+            flex: 1;
+            width: 100%;
+            height: 100%;
+            background: #141414;
+            position: relative;
+        }
+
+        .window-body iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: block;
+        }
+
+        /* --- LIQUID GLASS TRANSPARENT TASKBAR --- */
+        .taskbar {
+            height: 58px;
+            background: rgba(25, 25, 25, 0.38);
+            backdrop-filter: blur(22px) saturate(180%);
+            -webkit-backdrop-filter: blur(22px) saturate(180%);
+            border-top: 1px solid rgba(255, 255, 255, 0.18);
+            box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.25), 0 10px 30px rgba(0, 0, 0, 0.45);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 18px;
+            position: relative;
+            z-index: 25;
+        }
+
+        .taskbar-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .start-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 237, 133, 0.18);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 237, 133, 0.45);
+            color: var(--accent-color, #ffed85);
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: transform 0.15s ease, background 0.15s ease;
+        }
+
+        .start-btn:hover {
+            background: rgba(255, 237, 133, 0.32);
+            transform: scale(1.08);
+        }
+
+        .start-btn img {
+            width: 24px;
+            height: 24px;
+            object-fit: contain;
+        }
+
+        .taskbar-app-tab {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 14px;
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 237, 133, 0.4);
+            border-radius: 12px;
+            color: var(--accent-color, #ffed85);
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.15s ease;
+            animation: tabPop 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes tabPop {
+            from { opacity: 0; transform: scale(0.8); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .taskbar-app-tab:hover {
+            background: rgba(255, 237, 133, 0.25);
+        }
+
+        .taskbar-app-tab svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        .taskbar-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            font-size: 0.95rem;
+            color: rgba(255, 255, 255, 0.9);
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+        }
+
+        /* --- START MENU POPUP --- */
+        .start-menu {
+            position: absolute;
+            bottom: 68px;
+            left: 18px;
+            width: 280px;
+            background: rgba(30, 30, 30, 0.78);
+            backdrop-filter: blur(25px) saturate(180%);
+            -webkit-backdrop-filter: blur(25px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            padding: 14px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.6);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            z-index: 30;
+            transform-origin: bottom left;
+            animation: menuPop 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes menuPop {
+            from { opacity: 0; transform: scale(0.92); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .start-menu-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            background: transparent;
+            border: none;
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 1.05rem;
+            font-weight: bold;
+            border-radius: 12px;
+            cursor: pointer;
+            text-align: left;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+
+        .start-menu-item:hover {
+            background: rgba(255, 237, 133, 0.22);
+            color: var(--accent-color, #ffed85);
+        }
+
+        .start-menu-item svg {
+            width: 20px;
+            height: 20px;
+            color: var(--accent-color, #ffed85);
+        }
+
+        /* --- SEARCH MODAL OVERLAY --- */
+        .search-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            z-index: 40;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.2s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .search-dialog {
+            width: 100%;
+            max-width: 500px;
+            background: rgba(35, 35, 35, 0.92);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 24px;
+            padding: 24px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .search-bar-input {
+            width: 100%;
+            padding: 14px 18px;
+            font-size: 1.15rem;
+            font-family: inherit;
+            color: #ffffff;
+            background: rgba(18, 18, 18, 0.9);
+            border: 2px solid rgba(255, 255, 255, 0.16);
+            border-radius: 14px;
+            outline: none;
+        }
+
+        .search-bar-input:focus {
+            border-color: var(--accent-color, #ffed85);
+        }
+
+        .search-results-list {
+            max-height: 240px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .search-app-item {
+            padding: 12px 16px;
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+
+        .search-app-item:hover {
+            background: rgba(255, 237, 133, 0.15);
+            color: var(--accent-color, #ffed85);
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="dotCanvas"></canvas>
+
+    <!-- TOP LEFT OS LOGO -->
+    <div class="os-brand-badge" id="brandBadge">
+        <img src="https://raw.githubusercontent.com/murt391/banana/main/ico.png" alt="Banana Icon">
+        <span>BananaOS</span>
+    </div>
+
+    <!-- FIRST-TIME SETUP WIZARD -->
+    <div id="oobeContainer">
+        <!-- STEP 1: USERNAME -->
+        <div class="setup-window" id="stepUsername">
+            <div class="step-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+            </div>
+            <h1 class="setup-title">What should we call you?</h1>
+            <p class="setup-desc">This is for your profile and computer name.</p>
+            
+            <input type="text" id="usernameInput" class="os-input" placeholder="Enter your name..." maxlength="24" autocomplete="off">
+            <div class="error-msg" id="usernameError"></div>
+
+            <div class="btn-group">
+                <button class="primary-btn" id="usernameContinueBtn">Continue</button>
+            </div>
+        </div>
+
+        <!-- STEP 2: PASSWORD -->
+        <div class="setup-window hidden" id="stepPassword">
+            <div class="step-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+            </div>
+            <h1 class="setup-title">Make a password for your account.</h1>
+            <p class="setup-desc">This is for signing in.</p>
+            
+            <input type="password" id="passwordInput" class="os-input" placeholder="Create a password..." autocomplete="new-password">
+            <div class="error-msg" id="passwordError"></div>
+
+            <div class="btn-group">
+                <button class="primary-btn" id="passwordContinueBtn">Continue</button>
+                <button class="secondary-link-btn" id="noPasswordBtn">I don't want a password.</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- LOCK / SIGN IN SCREEN -->
+    <div id="lockScreen" class="hidden">
+        <div class="lock-clock-area">
+            <div class="lock-time" id="lockTime">12:00</div>
+            <div class="lock-date" id="lockDate">Saturday, December 5</div>
+        </div>
+
+        <div class="lock-profile-area">
+            <div class="lock-username" id="displayUsername">User</div>
+
+            <!-- SHOWN IF USER SET A PASSWORD -->
+            <div class="password-login-box hidden" id="passwordLoginBox">
+                <div class="password-input-row">
+                    <input type="password" id="loginPasswordInput" class="os-input" placeholder="Password">
+                    <button class="unlock-arrow-btn" id="loginSubmitBtn" aria-label="Sign In">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                            <polyline points="12 5 19 12 12 19"></polyline>
+                        </svg>
+                    </button>
+                </div>
+                <div class="error-msg" id="loginError"></div>
+            </div>
+
+            <!-- SHOWN IF USER CLICKED "I don't want a password." -->
+            <div class="swipe-prompt hidden" id="swipePrompt">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="18 15 12 9 6 15"></polyline>
+                </svg>
+                <span>Swipe up to unlock.</span>
+            </div>
+        </div>
+
+        <div style="height: 20px;"></div>
+    </div>
+
+    <!-- DESKTOP ENVIRONMENT (SHOWN AFTER UNLOCKING) -->
+    <div id="desktopEnvironment" class="hidden">
+        <!-- DESKTOP ICONS -->
+        <div class="desktop-icons-area" id="desktopArea">
+            <div class="desktop-icon" id="desktopGamesIcon" data-app="games">
+                <div class="desktop-icon-box">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="6" y1="12" x2="10" y2="12"></line>
+                        <line x1="8" y1="10" x2="8" y2="14"></line>
+                        <circle cx="15" cy="13" r="1" fill="currentColor"></circle>
+                        <circle cx="17.5" cy="10.5" r="1" fill="currentColor"></circle>
+                        <rect x="2" y="6" width="20" height="12" rx="6"></rect>
+                    </svg>
+                </div>
+                <span class="desktop-icon-label">Games</span>
+            </div>
+            <div id="selectionBox"></div>
+        </div>
+
+        <!-- GAMES APP WINDOW -->
+        <div class="os-window hidden" id="gamesWindow">
+            <div class="window-titlebar" id="gamesWindowTitlebar">
+                <div class="window-title-left">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="6" y1="12" x2="10" y2="12"></line>
+                        <line x1="8" y1="10" x2="8" y2="14"></line>
+                        <circle cx="15" cy="13" r="1" fill="currentColor"></circle>
+                        <circle cx="17.5" cy="10.5" r="1" fill="currentColor"></circle>
+                        <rect x="2" y="6" width="20" height="12" rx="6"></rect>
+                    </svg>
+                    <span>Games</span>
+                </div>
+                <div class="window-controls">
+                    <!-- Minimize -->
+                    <button class="win-ctrl-btn" id="winMinimizeBtn" title="Minimize" aria-label="Minimize">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                        </svg>
+                    </button>
+                    <!-- Fullscreen -->
+                    <button class="win-ctrl-btn" id="winFullscreenBtn" title="Fullscreen" aria-label="Fullscreen">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+                        </svg>
+                    </button>
+                    <!-- Close -->
+                    <button class="win-ctrl-btn close-btn" id="winCloseBtn" title="Close" aria-label="Close">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <div class="window-body">
+                <iframe id="gamesIframe" src="" title="Games"></iframe>
+            </div>
+        </div>
+
+        <!-- LIQUID GLASS TASKBAR -->
+        <div class="taskbar">
+            <div class="taskbar-left">
+                <button class="start-btn" id="startMenuToggle" aria-label="Start Menu">
+                    <img src="https://raw.githubusercontent.com/murt391/banana/main/ico.png" alt="Start">
+                </button>
+                <!-- Open/Minimized Games Window Taskbar Tab -->
+                <button class="taskbar-app-tab hidden" id="taskbarGamesTab">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="6" y1="12" x2="10" y2="12"></line>
+                        <line x1="8" y1="10" x2="8" y2="14"></line>
+                        <circle cx="15" cy="13" r="1" fill="currentColor"></circle>
+                        <circle cx="17.5" cy="10.5" r="1" fill="currentColor"></circle>
+                        <rect x="2" y="6" width="20" height="12" rx="6"></rect>
+                    </svg>
+                    <span>Games</span>
+                </button>
+            </div>
+            <div class="taskbar-right">
+                <span id="taskbarUser">User</span>
+                <span id="taskbarClock">12:00 PM</span>
+            </div>
+        </div>
+
+        <!-- START MENU POPUP -->
+        <div class="start-menu hidden" id="startMenu">
+            <button class="start-menu-item" id="menuSearchBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                Search
+            </button>
+            <button class="start-menu-item" id="menuShutdownBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path><line x1="12" y1="2" x2="12" y2="12"></line></svg>
+                Shut Down
+            </button>
+        </div>
+    </div>
+
+    <!-- APP SEARCH MODAL -->
+    <div class="search-modal hidden" id="searchModal">
+        <div class="search-dialog">
+            <input type="text" id="appSearchInput" class="search-bar-input" placeholder="Search apps..." autocomplete="off">
+            <div class="search-results-list" id="searchResultsList">
+                <!-- Populated dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <!-- COOKIE HELPER FUNCTIONS -->
+    <script>
+        function setCookie(name, value, days) {
+            let expires = "";
+            if (days) {
+                const date = new Date();
+                date.setTime(date.getTime() + (days * 24 * 60 * 60 * 1000));
+                expires = "; expires=" + date.toUTCString();
+            }
+            document.cookie = name + "=" + encodeURIComponent(value) + expires + "; path=/; SameSite=Lax";
+        }
+
+        function getCookie(name) {
+            const nameEQ = name + "=";
+            const ca = document.cookie.split(';');
+            for (let i = 0; i < ca.length; i++) {
+                let c = ca[i];
+                while (c.charAt(0) === ' ') c = c.substring(1, c.length);
+                if (c.indexOf(nameEQ) === 0) return decodeURIComponent(c.substring(nameEQ.length, c.length));
+            }
+            return null;
+        }
+    </script>
+
+    <!-- THEME & SETTINGS SYNC -->
+    <script>
+        (function() {
+            const themes = {
+                default: { bg: '#191919', accent: '#ffed85', text: '#ffffff' },
+                modern: { bg: '#0f172a', accent: '#38bdf8', text: '#f8fafc' },
+                midnight: { bg: '#0b132b', accent: '#6fffe9', text: '#ffffff' },
+                light: { bg: '#f1f5f9', accent: '#2563eb', text: '#0f172a' },
+                lime: { bg: '#1a2e05', accent: '#a3e635', text: '#ecfdf5' },
+                kiwi: { bg: '#14281d', accent: '#4ade80', text: '#f0fdf4' },
+                cherax: { bg: '#200010', accent: '#ff0055', text: '#ffccdf' },
+                retro: { bg: '#2b1e1a', accent: '#fb923c', text: '#fef3c7' }
+            };
+
+            const preset = localStorage.getItem('site_theme_preset') || 'default';
+            let bg, accent, text;
+
+            if (preset !== 'custom' && themes[preset]) {
+                bg = themes[preset].bg;
+                accent = themes[preset].accent;
+                text = themes[preset].text;
+            } else {
+                bg = localStorage.getItem('site_bg') || '#191919';
+                accent = localStorage.getItem('site_accent') || '#ffed85';
+                text = localStorage.getItem('site_text') || '#ffffff';
+            }
+
+            document.documentElement.style.setProperty('--bg-color', bg);
+            document.documentElement.style.setProperty('--accent-color', accent);
+            document.documentElement.style.setProperty('--text-color', text);
+
+            window.addEventListener('keydown', (e) => {
+                const panicKey = localStorage.getItem('site_panic_key');
+                if (panicKey && panicKey !== 'None' && e.key === panicKey) {
+                    window.location.href = 'https://www.google.com';
+                }
+            });
+        })();
+    </script>
+
+    <!-- OS SETUP, LOCK SCREEN & WINDOW LOGIC -->
+    <script>
+        const oobeContainer = document.getElementById('oobeContainer');
+        const brandBadge = document.getElementById('brandBadge');
+        const stepUsername = document.getElementById('stepUsername');
+        const stepPassword = document.getElementById('stepPassword');
+
+        const usernameInput = document.getElementById('usernameInput');
+        const usernameError = document.getElementById('usernameError');
+        const usernameContinueBtn = document.getElementById('usernameContinueBtn');
+
+        const passwordInput = document.getElementById('passwordInput');
+        const passwordError = document.getElementById('passwordError');
+        const passwordContinueBtn = document.getElementById('passwordContinueBtn');
+        const noPasswordBtn = document.getElementById('noPasswordBtn');
+
+        const lockScreen = document.getElementById('lockScreen');
+        const displayUsername = document.getElementById('displayUsername');
+        const passwordLoginBox = document.getElementById('passwordLoginBox');
+        const loginPasswordInput = document.getElementById('loginPasswordInput');
+        const loginSubmitBtn = document.getElementById('loginSubmitBtn');
+        const loginError = document.getElementById('loginError');
+        const swipePrompt = document.getElementById('swipePrompt');
+
+        const desktopEnvironment = document.getElementById('desktopEnvironment');
+        const taskbarUser = document.getElementById('taskbarUser');
+        const startMenuToggle = document.getElementById('startMenuToggle');
+        const startMenu = document.getElementById('startMenu');
+        const menuSearchBtn = document.getElementById('menuSearchBtn');
+        const menuShutdownBtn = document.getElementById('menuShutdownBtn');
+
+        const searchModal = document.getElementById('searchModal');
+        const appSearchInput = document.getElementById('appSearchInput');
+        const searchResultsList = document.getElementById('searchResultsList');
+
+        // Games App & Window Elements
+        const desktopGamesIcon = document.getElementById('desktopGamesIcon');
+        const gamesWindow = document.getElementById('gamesWindow');
+        const gamesWindowTitlebar = document.getElementById('gamesWindowTitlebar');
+        const gamesIframe = document.getElementById('gamesIframe');
+        const winMinimizeBtn = document.getElementById('winMinimizeBtn');
+        const winFullscreenBtn = document.getElementById('winFullscreenBtn');
+        const winCloseBtn = document.getElementById('winCloseBtn');
+        const taskbarGamesTab = document.getElementById('taskbarGamesTab');
+
+        // Window Dragging Logic
+        let isDraggingWindow = false;
+        let dragOffsetX = 0, dragOffsetY = 0;
+
+        gamesWindowTitlebar.addEventListener('mousedown', (e) => {
+            if (e.target.closest('.window-controls') || gamesWindow.classList.contains('fullscreen')) return;
+            isDraggingWindow = true;
+            const rect = gamesWindow.getBoundingClientRect();
+            dragOffsetX = e.clientX - rect.left;
+            dragOffsetY = e.clientY - rect.top;
+            gamesWindow.style.transition = 'none';
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!isDraggingWindow) return;
+            let newX = e.clientX - dragOffsetX;
+            let newY = e.clientY - dragOffsetY;
+            
+            // Keep window within viewport bounds vertically and horizontally
+            newY = Math.max(0, Math.min(newY, window.innerHeight - 100));
+
+            gamesWindow.style.left = newX + 'px';
+            gamesWindow.style.top = newY + 'px';
+        });
+
+        window.addEventListener('mouseup', () => {
+            if (isDraggingWindow) {
+                isDraggingWindow = false;
+                gamesWindow.style.transition = '';
+            }
+        });
+
+        // Desktop Box Selection Elements
+        const desktopArea = document.getElementById('desktopArea');
+        const selectionBox = document.getElementById('selectionBox');
+        let isSelecting = false;
+        let startX = 0, startY = 0;
+
+        desktopArea.addEventListener('mousedown', (e) => {
+            if (e.target.closest('.desktop-icon') || e.target.closest('.os-window') || e.target.closest('.taskbar') || e.target.closest('.start-menu')) return;
+            isSelecting = true;
+            startX = e.clientX;
+            startY = e.clientY;
+
+            selectionBox.style.left = startX + 'px';
+            selectionBox.style.top = startY + 'px';
+            selectionBox.style.width = '0px';
+            selectionBox.style.height = '0px';
+            selectionBox.style.display = 'block';
+
+            if (!e.shiftKey) {
+                document.querySelectorAll('.desktop-icon').forEach(icon => icon.classList.remove('selected'));
+            }
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!isSelecting) return;
+
+            const currentX = e.clientX;
+            const currentY = e.clientY;
+
+            const left = Math.min(currentX, startX);
+            const top = Math.min(currentY, startY);
+            const width = Math.abs(currentX - startX);
+            const height = Math.abs(currentY - startY);
+
+            selectionBox.style.left = left + 'px';
+            selectionBox.style.top = top + 'px';
+            selectionBox.style.width = width + 'px';
+            selectionBox.style.height = height + 'px';
+
+            const boxRect = selectionBox.getBoundingClientRect();
+            document.querySelectorAll('.desktop-icon').forEach(icon => {
+                const iconRect = icon.getBoundingClientRect();
+                const overlapping = !(
+                    boxRect.right < iconRect.left ||
+                    boxRect.left > iconRect.right ||
+                    boxRect.bottom < iconRect.top ||
+                    boxRect.top > iconRect.bottom
+                );
+
+                if (overlapping) {
+                    icon.classList.add('selected');
+                } else {
+                    if (!e.shiftKey) {
+                        icon.classList.remove('selected');
+                    }
+                }
+            });
+        });
+
+        window.addEventListener('mouseup', () => {
+            if (isSelecting) {
+                isSelecting = false;
+                selectionBox.style.display = 'none';
+            }
+        });
+
+        let tempUsername = '';
+
+        const osApps = [
+            { name: "Games", action: openGamesApp }
+        ];
+
+        // Open Games Window
+        function openGamesApp() {
+            if (!gamesIframe.src || gamesIframe.src === '' || gamesIframe.src === window.location.href) {
+                gamesIframe.src = 'games.html';
+            }
+            gamesWindow.classList.remove('hidden', 'minimizing');
+            taskbarGamesTab.classList.remove('hidden');
+        }
+
+        // Minimize Games Window with Suck-in Animation
+        winMinimizeBtn.addEventListener('click', () => {
+            gamesWindow.classList.add('minimizing');
+            setTimeout(() => {
+                gamesWindow.classList.add('hidden');
+                gamesWindow.classList.remove('minimizing');
+            }, 300);
+        });
+
+        // Toggle Fullscreen Games Window
+        winFullscreenBtn.addEventListener('click', () => {
+            gamesWindow.classList.toggle('fullscreen');
+        });
+
+        // Close Games Window
+        winCloseBtn.addEventListener('click', () => {
+            gamesWindow.classList.add('hidden');
+            gamesWindow.classList.remove('fullscreen', 'minimizing');
+            taskbarGamesTab.classList.add('hidden');
+            gamesIframe.src = '';
+        });
+
+        // Restore/Toggle from Taskbar Tab
+        taskbarGamesTab.addEventListener('click', () => {
+            if (gamesWindow.classList.contains('hidden')) {
+                openGamesApp();
+            } else {
+                gamesWindow.classList.add('minimizing');
+                setTimeout(() => {
+                    gamesWindow.classList.add('hidden');
+                    gamesWindow.classList.remove('minimizing');
+                }, 300);
+            }
+        });
+
+        // Desktop Icon Click / Double Click
+        desktopGamesIcon.addEventListener('click', (e) => {
+            document.querySelectorAll('.desktop-icon').forEach(icon => icon.classList.remove('selected'));
+            desktopGamesIcon.classList.add('selected');
+        });
+
+        desktopGamesIcon.addEventListener('dblclick', openGamesApp);
+
+        // Check if user already completed setup previously via Cookies
+        function initOS() {
+            const savedUser = getCookie('bananaos_username');
+            const hasPassword = getCookie('bananaos_has_password');
+
+            if (savedUser && hasPassword !== null) {
+                showLockScreen();
+            } else {
+                oobeContainer.classList.remove('hidden');
+                brandBadge.classList.remove('hidden');
+                lockScreen.classList.add('hidden');
+                desktopEnvironment.classList.add('hidden');
+                usernameInput.focus();
+            }
+        }
+
+        // Step 1: Username Submission
+        function handleUsernameSubmit() {
+            const val = usernameInput.value.trim();
+            if (!val) {
+                usernameError.textContent = "Please enter a name to continue.";
+                usernameInput.focus();
+                return;
+            }
+            usernameError.textContent = "";
+            tempUsername = val;
+
+            stepUsername.classList.add('hidden');
+            stepPassword.classList.remove('hidden');
+            passwordInput.focus();
+        }
+
+        usernameContinueBtn.addEventListener('click', handleUsernameSubmit);
+        usernameInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') handleUsernameSubmit();
+        });
+
+        // Step 2A: Password Submission
+        function handlePasswordSubmit() {
+            const pass = passwordInput.value;
+            if (!pass) {
+                passwordError.textContent = "Please type a password or click \"I don't want a password.\"";
+                passwordInput.focus();
+                return;
+            }
+            passwordError.textContent = "";
+            setCookie('bananaos_username', tempUsername, 365);
+            setCookie('bananaos_password', pass, 365);
+            setCookie('bananaos_has_password', 'true', 365);
+
+            showLockScreen();
+        }
+
+        passwordContinueBtn.addEventListener('click', handlePasswordSubmit);
+        passwordInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') handlePasswordSubmit();
+        });
+
+        // Step 2B: No Password Option
+        noPasswordBtn.addEventListener('click', () => {
+            setCookie('bananaos_username', tempUsername, 365);
+            setCookie('bananaos_has_password', 'false', 365);
+            setCookie('bananaos_password', '', 365);
+
+            showLockScreen();
+        });
+
+        // Show Lock / Sign In Screen
+        function showLockScreen() {
+            const username = getCookie('bananaos_username') || 'User';
+            const hasPassword = getCookie('bananaos_has_password') === 'true';
+
+            oobeContainer.classList.add('hidden');
+            brandBadge.classList.add('hidden');
+            desktopEnvironment.classList.remove('hidden');
+            lockScreen.classList.remove('hidden', 'unlocked');
+
+            displayUsername.textContent = username;
+            taskbarUser.textContent = username;
+
+            if (hasPassword) {
+                passwordLoginBox.classList.remove('hidden');
+                swipePrompt.classList.add('hidden');
+                loginPasswordInput.value = '';
+                loginError.textContent = '';
+                setTimeout(() => loginPasswordInput.focus(), 100);
+            } else {
+                passwordLoginBox.classList.add('hidden');
+                swipePrompt.classList.remove('hidden');
+            }
+        }
+
+        // Unlock with Password
+        function attemptPasswordUnlock() {
+            const savedPass = getCookie('bananaos_password');
+            if (loginPasswordInput.value === savedPass) {
+                loginError.textContent = '';
+                unlockDesktop();
+            } else {
+                loginError.textContent = 'Incorrect password. Try again.';
+                loginPasswordInput.value = '';
+                loginPasswordInput.focus();
+            }
+        }
+
+        loginSubmitBtn.addEventListener('click', attemptPasswordUnlock);
+        loginPasswordInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') attemptPasswordUnlock();
+        });
+
+        // Unlock via Swipe Up / Click
+        let touchStartY = 0;
+        let mouseStartY = 0;
+        let isDragging = false;
+
+        lockScreen.addEventListener('touchstart', (e) => {
+            touchStartY = e.touches[0].clientY;
+        }, { passive: true });
+
+        lockScreen.addEventListener('touchend', (e) => {
+            const hasPassword = getCookie('bananaos_has_password') === 'true';
+            if (!hasPassword) {
+                const touchEndY = e.changedTouches[0].clientY;
+                if (touchStartY - touchEndY > 50) {
+                    unlockDesktop();
+                }
+            }
+        });
+
+        lockScreen.addEventListener('mousedown', (e) => {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON') return;
+            isDragging = true;
+            mouseStartY = e.clientY;
+        });
+
+        window.addEventListener('mouseup', (e) => {
+            if (!isDragging) return;
+            isDragging = false;
+            const hasPassword = getCookie('bananaos_has_password') === 'true';
+            if (!hasPassword && (mouseStartY - e.clientY > 50)) {
+                unlockDesktop();
+            }
+        });
+
+        lockScreen.addEventListener('wheel', (e) => {
+            const hasPassword = getCookie('bananaos_has_password') === 'true';
+            if (!hasPassword && e.deltaY > 20) {
+                unlockDesktop();
+            }
+        }, { passive: true });
+
+        swipePrompt.addEventListener('click', () => {
+            unlockDesktop();
+        });
+
+        window.addEventListener('keydown', (e) => {
+            const hasPassword = getCookie('bananaos_has_password') === 'true';
+            if (!lockScreen.classList.contains('hidden') && !lockScreen.classList.contains('unlocked')) {
+                if (!hasPassword && (e.key === 'ArrowUp' || e.key === ' ' || e.key === 'Enter')) {
+                    unlockDesktop();
+                }
+            }
+        });
+
+        function unlockDesktop() {
+            lockScreen.classList.add('unlocked');
+        }
+
+        // Start Menu Toggle
+        startMenuToggle.addEventListener('click', (e) => {
+            e.stopPropagation();
+            startMenu.classList.toggle('hidden');
+        });
+
+        window.addEventListener('click', (e) => {
+            if (!startMenu.contains(e.target) && !startMenuToggle.contains(e.target)) {
+                startMenu.classList.add('hidden');
+            }
+        });
+
+        // Shut Down -> returns to index.html
+        menuShutdownBtn.addEventListener('click', () => {
+            window.location.href = 'index.html';
+        });
+
+        // Search Menu functionality
+        menuSearchBtn.addEventListener('click', () => {
+            startMenu.classList.add('hidden');
+            searchModal.classList.remove('hidden');
+            appSearchInput.value = '';
+            renderSearchResults('');
+            setTimeout(() => appSearchInput.focus(), 50);
+        });
+
+        searchModal.addEventListener('click', (e) => {
+            if (e.target === searchModal) {
+                searchModal.classList.add('hidden');
+            }
+        });
+
+        appSearchInput.addEventListener('input', (e) => {
+            renderSearchResults(e.target.value.trim().toLowerCase());
+        });
+
+        function renderSearchResults(query) {
+            searchResultsList.innerHTML = '';
+            const filtered = osApps.filter(app => app.name.toLowerCase().includes(query));
+
+            if (filtered.length === 0) {
+                searchResultsList.innerHTML = `<div style="padding: 12px; text-align: center; color: rgba(255,255,255,0.5);">No apps found</div>`;
+                return;
+            }
+
+            filtered.forEach(app => {
+                const item = document.createElement('div');
+                item.className = 'search-app-item';
+                item.innerHTML = `<span>${app.name}</span> <span style="font-size: 0.85rem; color: var(--accent-color, #ffed85);">Open &rarr;</span>`;
+                item.addEventListener('click', () => {
+                    searchModal.classList.add('hidden');
+                    app.action();
+                });
+                searchResultsList.appendChild(item);
+            });
+        }
+
+        // Live Clock for Lock Screen & Taskbar
+        function updateClocks() {
+            const now = new Date();
+            const hours24 = now.getHours();
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const ampm = hours24 >= 12 ? 'PM' : 'AM';
+            const hours12 = hours24 % 12 || 12;
+
+            document.getElementById('lockTime').textContent = `${hours12}:${minutes}`;
+            document.getElementById('taskbarClock').textContent = `${hours12}:${minutes} ${ampm}`;
+
+            const options = { weekday: 'long', month: 'long', day: 'numeric' };
+            document.getElementById('lockDate').textContent = now.toLocaleDateString('en-US', options);
+        }
+        updateClocks();
+        setInterval(updateClocks, 1000);
+
+        initOS();
+    </script>
+
+    <!-- BACKGROUND INTERACTIVE DOTS FOR SETUP SCREEN -->
+    <script>
+        const canvas = document.getElementById('dotCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let width, height;
+        let dots = [];
+        const gap = 30;
+        const radius = 100;
+        const mouse = { x: -1000, y: -1000 };
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            initDots();
+        }
+
+        function initDots() {
+            dots = [];
+            for (let x = gap / 2; x < width; x += gap) {
+                for (let y = gap / 2; y < height; y += gap) {
+                    dots.push({ baseX: x, baseY: y, x: x, y: y, vx: 0, vy: 0 });
+                }
+            }
+        }
+
+        window.addEventListener('mousemove', (e) => {
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+        });
+
+        window.addEventListener('mouseleave', () => {
+            mouse.x = -1000;
+            mouse.y = -1000;
+        });
+
+        window.addEventListener('resize', resize);
+
+        function animate() {
+            ctx.clearRect(0, 0, width, height);
+
+            dots.forEach(dot => {
+                const dx = mouse.x - dot.x;
+                const dy = mouse.y - dot.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+
+                if (dist < radius) {
+                    const angle = Math.atan2(dy, dx);
+                    const force = (radius - dist) / radius;
+                    dot.vx -= Math.cos(angle) * force * 12;
+                    dot.vy -= Math.sin(angle) * force * 12;
+                }
+
+                dot.vx += (dot.baseX - dot.x) * 0.08;
+                dot.vy += (dot.baseY - dot.y) * 0.08;
+                dot.vx *= 0.75;
+                dot.vy *= 0.75;
+                dot.x += dot.vx;
+                dot.y += dot.vy;
+
+                ctx.beginPath();
+                ctx.arc(dot.x, dot.y, 2, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+                ctx.fill();
+            });
+
+            requestAnimationFrame(animate);
+        }
+
+        resize();
+        animate();
+    </script>
+</body>
+</html>
